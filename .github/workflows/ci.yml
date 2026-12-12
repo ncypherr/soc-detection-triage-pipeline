@@ -53,3 +53,6 @@ jobs:
         run: |
           python dashboard/build_console.py --output "$RUNNER_TEMP/consola.html" --force
           cmp dashboard/soc_console.html "$RUNNER_TEMP/consola.html"
+
+      - name: La demo de GitHub Pages es la misma consola
+        run: cmp dashboard/soc_console.html docs/index.html

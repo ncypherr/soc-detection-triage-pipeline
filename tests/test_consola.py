@@ -63,6 +63,12 @@ class TestConsolaGenerada(unittest.TestCase):
                          hashlib.sha256(self.html.encode("utf-8")).hexdigest(),
                          "dashboard/soc_console.html está desactualizado: ejecuta python dashboard/build_console.py")
 
+    def test_la_demo_publicada_es_identica_a_la_consola(self):
+        """GitHub Pages sirve docs/index.html: si difiere de la consola, la demo en vivo muestra otra cosa que el repositorio."""
+        demo = h.DEMO.read_bytes().replace(b"\r\n", b"\n")
+        self.assertEqual(hashlib.sha256(demo).hexdigest(), hashlib.sha256(self.html.encode("utf-8")).hexdigest(),
+                         "docs/index.html está desactualizado: copia dashboard/soc_console.html a docs/index.html")
+
     def test_los_datos_viajan_en_un_solo_bloque_inerte(self):
         self.assertEqual(len(RE_DATOS.findall(self.html)), 1)
         self.assertEqual(self.html.count("<script"), 2)  # los datos y el código

@@ -25,6 +25,7 @@ INTEL = RAIZ / "automation" / "threat_intel_mock.json"
 INFORME = RAIZ / "incident-reports" / "INC-001-triage.md"
 README = RAIZ / "README.md"
 CONSOLA = RAIZ / "dashboard" / "soc_console.html"
+DEMO = RAIZ / "docs" / "index.html"  # la copia que publica GitHub Pages
 MARCA_LOGO = RAIZ / "dashboard" / "assets" / "saintsec-logo.png"
 MARCA_FUENTES = RAIZ / "dashboard" / "fonts"
 

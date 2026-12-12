@@ -1,6 +1,8 @@
 # SOC Detection & Triage Pipeline
 
-Pipeline de Detection-as-Code para Linux: una cadena de ataque simulada, cinco reglas Sigma con exclusiones de falsos positivos, un validador que mide aciertos y errores, y un triage automatizado que termina en un informe de incidente. Corre en local con Python, sin red, sin máquinas virtuales y sin API keys. Una consola web de un solo archivo, con la identidad visual de SaintSec, reúne los resultados como en un SOC.
+[![CI](https://github.com/ncypherr/soc-detection-triage-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ncypherr/soc-detection-triage-pipeline/actions/workflows/ci.yml) [![Demo en vivo](https://img.shields.io/badge/demo-en%20vivo-e0e1e5?labelColor=111114)](https://ncypherr.github.io/soc-detection-triage-pipeline/)
+
+Pipeline de Detection-as-Code para Linux: una cadena de ataque simulada, cinco reglas Sigma con exclusiones de falsos positivos, un validador que mide aciertos y errores, y un triage automatizado que termina en un informe de incidente. Corre en local con Python, sin red, sin máquinas virtuales y sin API keys. Una consola web de un solo archivo, con la identidad visual de SaintSec, reúne los resultados como en un SOC. **Demo en vivo, sin instalar nada: https://ncypherr.github.io/soc-detection-triage-pipeline/**
 
 > **Laboratorio con datos sintéticos.** Los eventos, las IP (rangos de documentación `198.51.100.0/24` y `203.0.113.0/24`), el hash y la inteligencia de amenazas son inventados. No hay malware ni sistemas reales. Las reglas están ajustadas a este escenario; en un entorno real habría que recalibrarlas con telemetría propia.
 
@@ -91,6 +93,8 @@ El informe completo del incidente está en [`incident-reports/INC-001-triage.md`
 
 `dashboard/build_console.py` reúne en un solo HTML lo que producen el validador y el triage. No hay cifras escritas a mano: cada número, alerta, indicador y paso se calcula al generar el archivo con los mismos módulos que se usan desde la terminal, y las reglas y el informe que muestra son los archivos del repositorio.
 
+La consola está publicada en [GitHub Pages](https://ncypherr.github.io/soc-detection-triage-pipeline/), con el mismo archivo que genera el script. Para verla en local basta abrir `dashboard/soc_console.html` en el navegador. La copia que sirve Pages es `docs/index.html` y debe ser idéntica; tras regenerar la consola se actualiza con `cp dashboard/soc_console.html docs/index.html` (en PowerShell, `Copy-Item dashboard\soc_console.html docs\index.html`).
+
 ![Resumen del incidente](docs/img/console-resumen.png)
 
 ![Línea de tiempo con la ventana de respuesta](docs/img/console-linea-tiempo.png)
@@ -126,7 +130,7 @@ Usan solo la biblioteca estándar y PyYAML (si `git` está instalado, también r
 | `test_deteccion.py` | La matriz de confusión de las cinco reglas y de la primera sola; qué regla alerta en cada evento; que sacar una regla cueste exactamente sus alertas; que cada campo de cada exclusión importe y que un usuario, padre, carpeta o comando parecido no la herede; que los puntos ciegos documentados sigan siendo ciegos; que `ground_truth` no cambie ninguna alerta; el intérprete de `condition` contra 500 expresiones al azar; los códigos de salida del validador |
 | `test_triage.py` | Los cinco veredictos, qué regla alertó en cada evento, la extracción de indicadores, el enlace por PID, el defang y los errores |
 | `test_entradas_hostiles.py` | Que un comando o un nombre de archivo con saltos de línea, secuencias de escape o caracteres de inversión de texto siga alertando y no falsifique el informe, la terminal ni la consola |
-| `test_consola.py` | Que la consola sea reproducible, que sus cifras salgan del validador, que su código no use `innerHTML`, `eval` ni red, y que el logo y las tipografías viajen dentro del archivo con una paleta de solo neutros, ámbar y rojo |
+| `test_consola.py` | Que la consola sea reproducible, que sus cifras salgan del validador, que su código no use `innerHTML`, `eval` ni red, y que el logo y las tipografías viajen dentro del archivo con una paleta de solo neutros, ámbar y rojo; además, que la copia publicada en `docs/index.html` sea idéntica |
 | `test_telemetria.py` | El formato de los eventos y que todas las IP y dominios sean de documentación o privados |
 | `test_documentacion.py` | Que las tablas, cifras, árbol de carpetas y comandos de este README y de INC-001 coincidan con lo que produce el código |
 
@@ -201,6 +205,7 @@ soc-detection-triage-pipeline/
 │   ├── test_telemetria.py
 │   └── test_documentacion.py
 ├── docs/
+│   ├── index.html
 │   └── img/
 │       ├── console-resumen.png
 │       ├── console-linea-tiempo.png
