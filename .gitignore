@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Borradores locales del triage
+incident-reports/borrador*.md
+
+# Editores y sistema
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

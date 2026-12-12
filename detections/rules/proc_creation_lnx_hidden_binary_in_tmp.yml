@@ -1,0 +1,51 @@
+title: Ejecución de un binario oculto desde una carpeta temporal en Linux
+id: 70853757-5bab-4837-8193-7e5ea9613e3c
+status: experimental
+description: |
+  Detecta procesos cuyo ejecutable está en /tmp, /var/tmp o /dev/shm y tiene un punto al inicio
+  del nombre del archivo o de alguna de sus carpetas. Esas carpetas las puede escribir cualquier
+  usuario y un nombre con punto no aparece con un ls normal: es el lugar donde un atacante deja
+  su payload para ejecutarlo después (T1564.001).
+  Se excluye el único caso legítimo del baseline (BEN-024): un AppImage de neovim que una
+  administradora ejecuta desde su shell. Un AppImage se monta en una carpeta oculta de /tmp, así
+  que la selección lo toma como candidato y el filtro lo descarta por programa, usuario y padre.
+references:
+  - https://attack.mitre.org/techniques/T1564/001/
+author: Nicolás Ormeño
+date: 2026/12/11
+tags:
+  - attack.stealth
+  - attack.t1564.001
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  # Pregunta 1: ¿el ejecutable está en una carpeta temporal y algún tramo de su ruta empieza con punto?
+  selection_hidden:
+    Image|re: '^/(tmp|var/tmp|dev/shm)/([^/]+/)*\.[^/]+(/.*)?$'
+  # Pregunta 2: ¿es una excepción conocida? /tmp lo escribe cualquiera, así que el filtro no se
+  # conforma con la ruta: exige también usuario, proceso padre y su línea de comandos.
+  # BEN-024: AppImage de neovim ejecutado por una administradora desde bash.
+  filter_appimage_nvim:
+    Image|re: '^/tmp/\.mount_[A-Za-z0-9]{6,12}/usr/bin/nvim$'
+    User: 'mrojas'
+    ParentImage: '/usr/bin/bash'
+    ParentCommandLine: '-bash'
+  condition: selection_hidden and not 1 of filter_*
+fields:
+  - Image
+  - CommandLine
+  - CurrentDirectory
+  - User
+  - ParentImage
+  - ParentCommandLine
+  - Hashes
+falsepositives:
+  - 'AppImage y otras herramientas portátiles que se montan en una carpeta oculta de /tmp. Agregar un filter_* con programa, usuario y padre exactos.'
+level: medium
+
+# Puntos ciegos conocidos de esta regla:
+# - Un payload sin punto en el nombre (por ejemplo /tmp/cache-upd) no se detecta: la regla busca nombres ocultos, no cualquier ejecución desde /tmp.
+# - Si el payload se ejecuta a través de un intérprete (python3 /tmp/.x.py), Image es el intérprete y no la ruta oculta.
+# - No cubre carpetas ocultas fuera de las tres temporales (por ejemplo ~/.cache) ni la ejecución sin archivo (memfd).
+# - /tmp lo escribe cualquiera: un atacante que sea mrojas, ejecute desde bash y use la ruta .mount_<texto>/usr/bin/nvim evade el filtro.

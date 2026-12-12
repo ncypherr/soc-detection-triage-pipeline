@@ -1,0 +1,56 @@
+title: Cuenta de servicio web ejecuta sudo en Linux
+id: ce82ed56-6dee-4019-98c6-ed7dc1a2175a
+status: experimental
+description: |
+  Detecta cuando una cuenta de servicio de un servidor web (www-data, nginx, apache) ejecuta
+  sudo. Esas cuentas no son personas y casi nunca necesitan sudo. Un atacante con una reverse
+  shell lo usa para buscar una vía a root: listar sus permisos (sudo -l) o abusar de un binario
+  permitido, como find, vim o python.
+  Se excluye el único uso legítimo del baseline (BEN-023): la recarga programada de PHP-FPM que
+  lanza el scheduler de la aplicación. El filtro exige el comando completo, el proceso padre y la
+  carpeta, así que ese mismo comando escrito desde una reverse shell sigue alertando.
+references:
+  - https://attack.mitre.org/techniques/T1548/003/
+author: Nicolás Ormeño
+date: 2026/12/11
+tags:
+  - attack.privilege-escalation
+  - attack.t1548.003
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  # Pregunta 1: ¿qué se lanzó? sudo.
+  selection_sudo:
+    Image|endswith: '/sudo'
+  # Pregunta 2: ¿quién lo lanzó? Una cuenta de servicio web.
+  selection_account:
+    User:
+      - 'www-data'
+      - 'nginx'
+      - 'apache'
+  # Pregunta 3: ¿es una excepción conocida? Exige comando completo, padre y carpeta.
+  # BEN-023: el scheduler de la aplicación recarga PHP-FPM.
+  filter_scheduled_fpm_reload:
+    CurrentDirectory: '/var/www/portal'
+    CommandLine: 'sudo -n /usr/bin/systemctl reload php8.1-fpm'
+    ParentImage: '/usr/bin/php8.1'
+    ParentCommandLine: 'php artisan schedule:run'
+  condition: selection_sudo and selection_account and not 1 of filter_*
+fields:
+  - Image
+  - CommandLine
+  - CurrentDirectory
+  - User
+  - ParentImage
+  - ParentCommandLine
+falsepositives:
+  - 'Tareas programadas o paneles de administración que usan sudo con la cuenta del servidor web para recargar servicios. Agregar un filter_* con comando, padre y carpeta exactos, o mejor, quitar el sudo de la cuenta.'
+level: high
+
+# Puntos ciegos conocidos de esta regla:
+# - Solo ve sudo. Un atacante que escala con su, doas, pkexec o un binario SUID no genera esta alerta.
+# - Solo vigila las cuentas de la lista; un servidor web con otro usuario (php-fpm, www, un usuario propio) no está cubierto.
+# - En el laboratorio, el "sudo -n -l" de ATK-004 no tiene un evento propio (solo se ve la shell que lo
+#   contiene), así que esta regla no lo ve: solo alerta sobre el sudo que sí se registra (ATK-008).
+# - La exclusión compara texto: quien controle el nombre de un proceso padre puede imitar a BEN-023.

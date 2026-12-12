@@ -1,0 +1,61 @@
+title: Servidor web crea un script en una carpeta de subidas (posible web shell)
+id: b72d4f70-795a-4062-9612-7579643b63b8
+status: experimental
+description: |
+  Detecta cuando un servidor web o PHP-FPM (php-fpm, nginx, apache2, httpd) crea un archivo de
+  script (php, phtml, phar...) dentro de una carpeta de subidas. Una aplicación sana guarda ahí
+  imágenes o documentos, no código; un atacante que explota una subida sin validar deja ahí su
+  web shell.
+  Es la alerta más temprana de la cadena: llega antes de que el atacante ejecute su primer comando.
+  No tiene bloques filter_* porque el baseline no trae ningún caso legítimo que cumpla la
+  selección: BEN-007 guarda una imagen en uploads y BEN-025 escribe un .php fuera de uploads.
+references:
+  - https://attack.mitre.org/techniques/T1505/003/
+author: Nicolás Ormeño
+date: 2026/12/11
+tags:
+  - attack.persistence
+  - attack.t1505.003
+logsource:
+  category: file_event
+  product: linux
+detection:
+  # Pregunta 1: ¿quién escribió el archivo? Un servidor web o PHP-FPM.
+  selection_writer:
+    Image|contains:
+      - '/php-fpm'
+      - '/nginx'
+      - '/apache2'
+      - '/httpd'
+  # Pregunta 2: ¿dónde? En una carpeta de subidas.
+  selection_folder:
+    TargetFilename|contains:
+      - '/uploads/'
+      - '/upload/'
+  # Pregunta 3: ¿qué es? Un archivo que el servidor ejecuta como código.
+  selection_script:
+    TargetFilename|endswith:
+      - '.php'
+      - '.php3'
+      - '.php4'
+      - '.php5'
+      - '.php7'
+      - '.php8'
+      - '.phtml'
+      - '.pht'
+      - '.phar'
+  condition: selection_writer and selection_folder and selection_script
+fields:
+  - Image
+  - TargetFilename
+  - User
+falsepositives:
+  - 'Gestores de contenido que dejan instalar plugins o temas en PHP dentro de una carpeta llamada uploads. Agregar un filter_* con la ruta exacta y el usuario, nunca con comodines.'
+level: high
+
+# Puntos ciegos conocidos de esta regla:
+# - Solo ve la creación del archivo, no su contenido: un .php inofensivo y un web shell se ven igual.
+# - Un archivo que ya existía y se modifica (por ejemplo, un backdoor dentro de index.php) no genera este evento.
+# - No ve extensiones fuera de la lista, un nombre de carpeta distinto (files, media, attachments) ni
+#   un archivo .jpg que el servidor esté configurado para ejecutar como PHP.
+# - Solo cubre PHP-FPM, nginx, apache2 y httpd como escritores.

@@ -1,0 +1,74 @@
+{
+  "_meta": {
+    "descripcion": "Base de reputación local y SINTÉTICA del laboratorio. No viene de ningún feed real y el triage no consulta internet.",
+    "actualizado": "2026-12-08",
+    "veredictos": ["malicious", "suspicious", "benign"]
+  },
+  "ips": {
+    "198.51.100.23": {
+      "veredicto": "malicious",
+      "confianza": 95,
+      "categoria": "Servidor de comando y control y de descarga de payloads",
+      "etiquetas": ["c2", "reverse-shell", "payload-host"]
+    },
+    "203.0.113.66": {
+      "veredicto": "suspicious",
+      "confianza": 70,
+      "categoria": "Origen de escaneo y explotación automatizada de formularios web",
+      "etiquetas": ["scanner", "exploitation"]
+    },
+    "10.20.0.15": {
+      "veredicto": "benign",
+      "confianza": 100,
+      "categoria": "web01, el propio servidor del portal",
+      "etiquetas": ["activo-propio"]
+    },
+    "10.20.0.30": {
+      "veredicto": "benign",
+      "confianza": 100,
+      "categoria": "Base de datos interna (PostgreSQL)",
+      "etiquetas": ["activo-propio", "base-de-datos"]
+    },
+    "10.20.0.40": {
+      "veredicto": "benign",
+      "confianza": 100,
+      "categoria": "Servidor de respaldos interno",
+      "etiquetas": ["activo-propio", "respaldos"]
+    },
+    "10.20.0.101": {
+      "veredicto": "benign",
+      "confianza": 90,
+      "categoria": "Estación de trabajo de un usuario interno",
+      "etiquetas": ["activo-propio", "usuario"]
+    }
+  },
+  "dominios": {
+    "api.corp.example": {
+      "veredicto": "benign",
+      "confianza": 100,
+      "categoria": "API interna de la empresa",
+      "etiquetas": ["activo-propio"]
+    },
+    "artifacts.corp.example": {
+      "veredicto": "benign",
+      "confianza": 100,
+      "categoria": "Repositorio interno de artefactos de despliegue",
+      "etiquetas": ["activo-propio", "despliegue"]
+    },
+    "backup.corp.example": {
+      "veredicto": "benign",
+      "confianza": 100,
+      "categoria": "Servicio interno de respaldos",
+      "etiquetas": ["activo-propio", "respaldos"]
+    }
+  },
+  "hashes": {
+    "e848c927b863dd43a2c6d287f6057db1125baa9408ab2f72ba3cbf57668c5e3b": {
+      "veredicto": "malicious",
+      "confianza": 90,
+      "categoria": "Implante del laboratorio (entrada ficticia)",
+      "etiquetas": ["dropper", "sintetico"],
+      "notas": "SHA256 de un texto inofensivo; solo sirve para probar el pipeline."
+    }
+  }
+}

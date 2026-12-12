@@ -1,0 +1,5 @@
+# Saltos de línea LF en todo el repositorio, también al clonar en Windows:
+# así las huellas SHA-256 y el HTML generado dan lo mismo en cualquier sistema.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary

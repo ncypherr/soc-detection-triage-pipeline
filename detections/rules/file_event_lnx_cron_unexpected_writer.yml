@@ -1,0 +1,57 @@
+title: Archivo de tareas programadas creado por un proceso inesperado en Linux
+id: ee9dd6e1-5fd1-4adb-8d6d-4270606b4ee1
+status: experimental
+description: |
+  Detecta la creación de archivos en los directorios de cron (/etc/cron.d, /etc/cron.hourly,
+  /etc/cron.daily, /etc/cron.weekly, /etc/cron.monthly, /etc/crontab y /var/spool/cron). Es una
+  vía de persistencia habitual: el atacante programa su payload para que sobreviva a un reinicio
+  y a la sesión que lo lanzó.
+  Se excluyen los dos escritores legítimos observados en el baseline, cada uno en su bloque
+  filter_*: dpkg al actualizar un paquete (BEN-014) y Ansible al instalar una tarea de métricas
+  (BEN-015). Los dos filtros exigen el programa que escribe, el usuario y el nombre del archivo.
+references:
+  - https://attack.mitre.org/techniques/T1053/003/
+author: Nicolás Ormeño
+date: 2026/12/11
+tags:
+  - attack.persistence
+  - attack.t1053.003
+logsource:
+  category: file_event
+  product: linux
+detection:
+  # Pregunta 1: ¿se creó un archivo en un directorio de cron?
+  selection_cron:
+    TargetFilename|startswith:
+      - '/etc/cron.d/'
+      - '/etc/cron.hourly/'
+      - '/etc/cron.daily/'
+      - '/etc/cron.weekly/'
+      - '/etc/cron.monthly/'
+      - '/etc/crontab'
+      - '/var/spool/cron/'
+  # Pregunta 2: ¿es una excepción conocida? Cada filtro nombra el programa, el usuario y el archivo.
+  # BEN-014: dpkg desempaqueta un archivo de configuración de un paquete.
+  filter_dpkg:
+    Image: '/usr/bin/dpkg'
+    User: 'root'
+    TargetFilename|re: '^/etc/cron\.d/[a-z0-9._-]+\.dpkg-(new|tmp)$'
+  # BEN-015: Ansible instala la tarea del exportador de métricas.
+  filter_ansible_node_exporter:
+    Image: '/usr/bin/python3.10'
+    User: 'root'
+    TargetFilename: '/etc/cron.d/node-exporter-textfile'
+  condition: selection_cron and not 1 of filter_*
+fields:
+  - Image
+  - TargetFilename
+  - User
+falsepositives:
+  - 'Gestores de paquetes y herramientas de configuración (dpkg, rpm, Ansible, Puppet) que instalan tareas programadas. Agregar un filter_* con el programa, el usuario y el archivo exactos, nunca con comodines.'
+level: high
+
+# Puntos ciegos conocidos de esta regla:
+# - Solo ve la creación del archivo, no su contenido: no distingue una tarea de métricas de una que ejecuta un payload.
+# - Un archivo que ya existía y se modifica no genera el evento. Si un atacante sobrescribe
+#   /etc/cron.d/node-exporter-textfile con python3.10, la exclusión de Ansible lo deja pasar.
+# - No cubre otras formas de persistencia programada: temporizadores de systemd, at, ni crontab de usuarios fuera de /var/spool/cron.

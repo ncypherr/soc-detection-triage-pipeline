@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# El flujo solo necesita leer el código.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: Pruebas (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: automation/requirements.txt
+
+      - name: Instalar dependencias
+        run: pip install -r automation/requirements.txt
+
+      - name: Pruebas automáticas
+        run: python -m unittest discover -s tests -v
+
+      - name: Las reglas detectan el ataque sin falsos positivos
+        run: python detections/validate_detection.py
+
+      - name: Triage del ataque y del baseline
+        run: |
+          python automation/triage_enricher.py
+          python automation/triage_enricher.py --events telemetry/benign_baseline.json
+
+      - name: La consola publicada coincide con lo que genera el código
+        run: |
+          python dashboard/build_console.py --output "$RUNNER_TEMP/consola.html" --force
+          cmp dashboard/soc_console.html "$RUNNER_TEMP/consola.html"

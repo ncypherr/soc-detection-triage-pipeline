@@ -1,0 +1,74 @@
+title: Shell lanzada por un servidor web en Linux (posible web shell)
+id: 1d84c637-8adf-4a6e-815e-de2a84e3b6dd
+status: experimental
+description: |
+  Detecta cuando un servidor web o PHP-FPM (php-fpm, nginx, apache2, httpd) crea una
+  shell (sh, bash, dash). Una aplicación web sana casi nunca lo hace; un web shell lo
+  hace cada vez que el atacante ejecuta un comando.
+  Se excluyen cuatro comportamientos legítimos del portal observados en el baseline
+  (BEN-005, BEN-008, BEN-021 y BEN-022), cada uno en su propio bloque filter_*.
+references:
+  - https://attack.mitre.org/techniques/T1505/003/
+  - https://attack.mitre.org/techniques/T1059/004/
+author: Nicolás Ormeño
+date: 2026/12/08
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - attack.execution
+  - attack.t1059.004
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  # Pregunta 1: ¿quién lanzó el proceso? Un servidor web o PHP-FPM.
+  selection_parent:
+    ParentImage|contains:
+      - '/php-fpm'
+      - '/nginx'
+      - '/apache2'
+      - '/httpd'
+  # Pregunta 2: ¿qué se lanzó? Una shell.
+  selection_shell:
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+  # Pregunta 3: ¿es una excepción conocida? Cada filtro exige el comando completo
+  # (coincidencia exacta, no "contiene") y la carpeta desde donde se ejecuta.
+  # BEN-005: la función mail() de PHP.
+  filter_mail:
+    CurrentDirectory: '/var/www/portal/public'
+    CommandLine: 'sh -c /usr/sbin/sendmail -t -i'
+  # BEN-008: miniaturas con ImageMagick. El nombre del archivo cambia, por eso es la
+  # única regex; solo admite letras, números, _ y -, así que no deja pegar un segundo comando.
+  filter_thumbnail:
+    CurrentDirectory: '/var/www/portal/public'
+    CommandLine|re: '^sh -c convert /var/www/portal/uploads/[A-Za-z0-9_-]+\.(jpg|jpeg|png) -resize 256x256 /var/www/portal/uploads/thumbs/[A-Za-z0-9_-]+\.(jpg|jpeg|png)$'
+  # BEN-021: página de estado del panel de administración.
+  filter_status_page:
+    CurrentDirectory: '/var/www/portal/public'
+    CommandLine: 'sh -c df -h /var/www; uname -r'
+  # BEN-022: la aplicación consulta el health check de una API interna.
+  filter_api_healthcheck:
+    CurrentDirectory: '/var/www/portal/public'
+    CommandLine: 'sh -c curl -fsS --max-time 5 https://api.corp.example/health'
+  condition: selection_parent and selection_shell and not 1 of filter_*
+fields:
+  - Image
+  - CommandLine
+  - CurrentDirectory
+  - User
+  - ParentImage
+  - ParentCommandLine
+falsepositives:
+  - 'Funciones PHP nuevas que ejecutan comandos del sistema (mail, exec, shell_exec) tras un despliegue. Agregar un filter_* con el comando exacto, nunca con comodines.'
+  - 'Paneles de administración que consultan el estado del servidor.'
+level: high
+
+# Puntos ciegos conocidos de esta regla:
+# - Un web shell que solo usa funciones PHP (leer o escribir archivos) no crea procesos.
+# - Si PHP ejecuta un binario sin pasar por una shell (proc_open con arreglo), Image no es una shell.
+# - Los comandos que el atacante ejecuta dentro de la reverse shell tienen como padre a bash,
+#   no al servidor web, así que esta regla no los ve.
+# - Aplicaciones que no son PHP (node, gunicorn, tomcat) no están en selection_parent.

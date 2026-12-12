@@ -1,0 +1,15 @@
+# Propone actualizaciones de las acciones de GitHub (fijadas por commit) y de PyYAML.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+  - package-ecosystem: pip
+    directory: /automation
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: deps
